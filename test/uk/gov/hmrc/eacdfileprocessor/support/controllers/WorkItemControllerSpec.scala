@@ -22,7 +22,7 @@ import org.scalatest.matchers.should.Matchers.shouldBe
 import org.scalatestplus.mockito.MockitoSugar.mock
 import play.api.http.Status.{NO_CONTENT, OK}
 import play.api.mvc.*
-import play.api.test.Helpers.{GET, contentAsJson, status}
+import play.api.test.Helpers.{GET, contentAsString, status}
 import play.api.test.{DefaultAwaitTimeout, FakeRequest, Helpers}
 import uk.gov.hmrc.eacdfileprocessor.helper.TestSupport
 import uk.gov.hmrc.eacdfileprocessor.models.DeEnrolmentWorkItem
@@ -88,17 +88,19 @@ class WorkItemControllerSpec extends TestSupport with DefaultAwaitTimeout {
         )
       )
 
-      val workItemsResponse: Seq[DeEnrolmentWorkItem] = workItems.map(
-        workItem => DeEnrolmentWorkItem(workItem.item.reference, workItem.item.recordDetail, creationDateTime)
-      )
-
       when(repository.findByReference(reference)).thenReturn(Future.successful(workItems))
 
       val request = FakeRequest(GET, s"/work-item/$reference")
       val result = TestWorkItemController.getWorkItem(reference)(request)
 
       status(result) shouldBe OK
-      contentAsJson(result).as[Seq[DeEnrolmentWorkItem]] shouldBe workItemsResponse
+      contentAsString(result) shouldBe (
+        Seq(
+          "status,reference,recordDetail,creationDateTime",
+          s"${workItems(0).status.name},$reference,record-1,$creationDateTime",
+          s"${workItems(1).status.name},$reference,record-2,$creationDateTime"
+        ).mkString("\n")
+      )
     }
 
     "return NO_CONTENT when no work items exist for the reference" in {
@@ -113,4 +115,3 @@ class WorkItemControllerSpec extends TestSupport with DefaultAwaitTimeout {
     }
   }
 }
-
