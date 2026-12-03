@@ -16,13 +16,14 @@
 
 package uk.gov.hmrc.eacdfileprocessor.support.controllers
 
-import play.api.libs.json.Json
 import play.api.mvc.{Action, AnyContent, ControllerComponents}
 import play.api.{Configuration, Logging}
+import uk.gov.hmrc.eacdfileprocessor.models.DeEnrolmentWorkItem
 import uk.gov.hmrc.eacdfileprocessor.models.auth.AuthRequest
 import uk.gov.hmrc.eacdfileprocessor.repository.DeEnrolmentWorkItemRepository
 import uk.gov.hmrc.eacdfileprocessor.utils.InternalAuthBuilders
 import uk.gov.hmrc.internalauth.client.*
+import uk.gov.hmrc.mongo.workitem.WorkItem
 import uk.gov.hmrc.play.bootstrap.backend.controller.BackendController
 
 import javax.inject.{Inject, Singleton}
@@ -47,8 +48,31 @@ class WorkItemController @Inject()(
           logger.warn(s"No work items found for reference: $reference")
           NoContent
         case workItems =>
-          Ok(Json.toJson(workItems.map(_.item))).as("text/csv; charset=utf-8")
+          Ok(toCsv(workItems)).as("text/csv; charset=utf-8")
             .withHeaders("Content-Disposition" -> s"""attachment; filename="work-items-$reference.csv"""")
       }
     }
+
+
+  private def toCsv(workitems: Seq[WorkItem[DeEnrolmentWorkItem]]): String = {
+    val header = "status,reference,recordDetail,creationDateTime"
+
+    val rows = workitems.map { workitem =>
+      val item = workitem.item
+      Seq(
+        workitem.status.name,
+        item.reference,
+        item.recordDetail,
+        item.creationDateTime.toString
+      ).map(csvEscape).mkString(",")
+    }
+
+    (header +: rows).mkString("\n")
+  }
+
+  private def csvEscape(value: String): String = {
+    val escaped = Option(value).getOrElse("").replace("\"", "\"\"")
+    val mustQuote = escaped.exists(ch => ch == ',' || ch == '"' || ch == '\n' || ch == '\r')
+    if (mustQuote) s""""$escaped"""" else escaped
+  }
 }

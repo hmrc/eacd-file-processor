@@ -21,8 +21,7 @@ import org.mongodb.scala.SingleObservableFuture
 import org.mongodb.scala.model.Filters
 import org.scalatest.matchers.should.Matchers.shouldBe
 import play.api.http.Status.{NO_CONTENT, OK}
-import play.api.libs.json.Json
-import play.api.test.Helpers.{GET, await, contentAsJson, route, status, writeableOf_AnyContentAsEmpty}
+import play.api.test.Helpers.{GET, await, contentAsString, route, status, writeableOf_AnyContentAsEmpty}
 import play.api.test.{DefaultAwaitTimeout, FakeRequest}
 import uk.gov.hmrc.eacdfileprocessor.controllers.routes
 import uk.gov.hmrc.eacdfileprocessor.helper.TestData
@@ -59,7 +58,11 @@ class WorkItemControllerISpec extends IntegrationSpec with TestData with Default
       val result = route(app, request).get
 
       status(result) shouldBe OK
-      contentAsJson(result).as[Seq[DeEnrolmentWorkItem]] shouldBe items
+      val csvRows = contentAsString(result).split("\n").toSeq
+      csvRows.head shouldBe "status,reference,recordDetail,creationDateTime"
+      csvRows.tail.toSet shouldBe items.map(item =>
+        s"""todo,$reference,"${item.recordDetail}",$creationDateTime"""
+      ).toSet
     }
 
     "return 204 when no work items exist for the reference" in {
@@ -73,4 +76,3 @@ class WorkItemControllerISpec extends IntegrationSpec with TestData with Default
     }
   }
 }
-
