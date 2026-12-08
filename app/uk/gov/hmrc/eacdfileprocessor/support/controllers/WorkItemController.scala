@@ -53,6 +53,11 @@ class WorkItemController @Inject()(
       }
     }
 
+  def deleteWorkItems(reference: String): Action[AnyContent] = authorisedEntity(providedPermission, "workItem")
+    .async { implicit request: AuthRequest[AnyContent] =>
+      workItemRepo.deleteWorkItemsByReference(reference).map(_ => NoContent)
+    }
+
 
   private def toCsv(workitems: Seq[WorkItem[DeEnrolmentWorkItem]]): String = {
     val header = "status,reference,recordDetail,creationDateTime"

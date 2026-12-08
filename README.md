@@ -54,6 +54,8 @@ Base paths:
 | GET *(support)*     | `/eacd-file-processor/support-tool/file-status-count`          | Return aggregate counts across statuses                                                                                                 |
 | GET *(support)*     | `/eacd-file-processor/support-tool/file-detail/:reference`     | Return file detail by reference                                                                                                         |
 | GET *(support)*     | `/eacd-file-processor/support-tool/file-errors/:reference`     | Return file error records by reference in csv format                                                                                    |
+| GET *(support)*     | `/eacd-file-processor/support-tool/work-item/:reference`       | Return work items by reference in CSV format                                                                                            |
+| DELETE *(support)*  | `/eacd-file-processor/support-tool/work-item/:reference`       | Delete work items by reference                                                                                                          |
 | PUT *(testOnly)*    | `/test-only/eacd-file-processor/document/:reference/:fileName` | Seed object store content for tests                                                                                                     |
 | DELETE *(testOnly)* | `/test-only/eacd-file-processor/drop`                          | Clear test object store content                                                                                                         |
 | GET *(testOnly)*    | `/test-only/eacd-file-processor/invoke/:jobName`               | Manually invokes the scheduled job                                                                                                      |
@@ -364,16 +366,24 @@ Where applicable, errors use:
 }
 ```
 
-### `GET /eacd-file-processor/support-tool/work-items/:reference`
+### `GET /eacd-file-processor/support-tool/work-item/:reference`
 
-controller: `uk.gov.hmrc.eacdfileprocessor.support.controllers.WorkItemController.getWorkItems(reference: String)`
+Controller: `uk.gov.hmrc.eacdfileprocessor.support.controllers.WorkItemController.getWorkItem(reference: String)`
 
-Returns work items for a given file reference.
+Returns work items for a given file reference as downloadable CSV.
 
 Responses:
-- `200 OK` with JSON array of work items
+- `200 OK` with `text/csv; charset=utf-8` and `Content-Disposition` attachment header
 - `204 No Content` when no work items exist for the reference
 
+### `DELETE /eacd-file-processor/support-tool/work-item/:reference`
+
+Controller: `uk.gov.hmrc.eacdfileprocessor.support.controllers.WorkItemController.deleteWorkItems(reference: String)`
+
+Deletes all work items for the reference, without deleting file metadata or stored files. Requires the `workItem` ADMIN permission.
+
+Response:
+- `204 No Content`, including when no matching work items exist
 
 ## Test-only endpoints
 

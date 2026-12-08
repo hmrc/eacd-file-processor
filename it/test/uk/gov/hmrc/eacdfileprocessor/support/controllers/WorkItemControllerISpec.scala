@@ -21,7 +21,7 @@ import org.mongodb.scala.SingleObservableFuture
 import org.mongodb.scala.model.Filters
 import org.scalatest.matchers.should.Matchers.shouldBe
 import play.api.http.Status.{NO_CONTENT, OK}
-import play.api.test.Helpers.{GET, await, contentAsString, route, status, writeableOf_AnyContentAsEmpty}
+import play.api.test.Helpers.{DELETE, GET, await, contentAsString, route, status, writeableOf_AnyContentAsEmpty}
 import play.api.test.{DefaultAwaitTimeout, FakeRequest}
 import uk.gov.hmrc.eacdfileprocessor.controllers.routes
 import uk.gov.hmrc.eacdfileprocessor.helper.TestData
@@ -73,6 +73,28 @@ class WorkItemControllerISpec extends IntegrationSpec with TestData with Default
       val result = route(app, request).get
 
       status(result) shouldBe NO_CONTENT
+    }
+  }
+
+  "DELETE /work-item/:reference (integration)" should {
+    "delete only work items for the given reference and succeed when repeated" in {
+      val reference = "delete-work-item-ref"
+      val otherReference = "other-work-item-ref"
+      val creationDateTime = Instant.now()
+      val items = Seq(
+        DeEnrolmentWorkItem(reference, "record-1", creationDateTime),
+        DeEnrolmentWorkItem(reference, "record-2", creationDateTime),
+        DeEnrolmentWorkItem(otherReference, "record-3", creationDateTime)
+      )
+      await(deEnrolmentWorkItemRepository.saveRecordDetails(items))
+
+      val request = FakeRequest(DELETE, s"/eacd-file-processor/support-tool/work-item/$reference")
+        .withHeaders("Authorization" -> "******")
+
+      status(route(app, request).get) shouldBe NO_CONTENT
+      await(deEnrolmentWorkItemRepository.findByReference(reference)) shouldBe empty
+      await(deEnrolmentWorkItemRepository.findByReference(otherReference)).map(_.item.reference) shouldBe Seq(otherReference)
+      status(route(app, request).get) shouldBe NO_CONTENT
     }
   }
 }
