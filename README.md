@@ -373,14 +373,14 @@ Controller: `uk.gov.hmrc.eacdfileprocessor.support.controllers.WorkItemControlle
 Returns work items for a given file reference as downloadable CSV.
 
 Responses:
-- `200 OK` with `text/csv; charset=utf-8` and `Content-Disposition` attachment header
+- `200 OK` with JSON array of work items
 - `204 No Content` when no work items exist for the reference
 
 ### `DELETE /eacd-file-processor/support-tool/work-item/:reference`
 
 Controller: `uk.gov.hmrc.eacdfileprocessor.support.controllers.WorkItemController.deleteWorkItems(reference: String)`
 
-Deletes all work items for the reference, without deleting file metadata or stored files. Requires the `workItem` ADMIN permission.
+Deletes all work items for the reference.
 
 Response:
 - `204 No Content`, including when no matching work items exist
