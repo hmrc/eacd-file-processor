@@ -6,3 +6,4 @@ tags: []
 test-repositories:
   - eacd-file-processor-acceptance-tests
   - eacd-file-processor-performance-tests
+serviceNowMapping: SNSVC0019074
