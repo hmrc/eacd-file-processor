@@ -17,12 +17,12 @@
 package uk.gov.hmrc.eacdfileprocessor.support.controllers
 
 import org.bson.types.ObjectId
-import org.mockito.Mockito.when
+import org.mockito.Mockito.{verify, when}
 import org.scalatest.matchers.should.Matchers.shouldBe
 import org.scalatestplus.mockito.MockitoSugar.mock
 import play.api.http.Status.{NO_CONTENT, OK}
 import play.api.mvc.*
-import play.api.test.Helpers.{GET, contentAsString, status}
+import play.api.test.Helpers.{DELETE, GET, await, contentAsString, status}
 import play.api.test.{DefaultAwaitTimeout, FakeRequest, Helpers}
 import uk.gov.hmrc.eacdfileprocessor.helper.TestSupport
 import uk.gov.hmrc.eacdfileprocessor.models.DeEnrolmentWorkItem
@@ -112,6 +112,26 @@ class WorkItemControllerSpec extends TestSupport with DefaultAwaitTimeout {
       val result = TestWorkItemController.getWorkItem(reference)(request)
 
       status(result) shouldBe NO_CONTENT
+    }
+
+    "delete work items for a reference" in {
+      val reference = "delete-ref"
+      when(repository.deleteWorkItemsByReference(reference)).thenReturn(Future.successful(()))
+
+      val result = TestWorkItemController.deleteWorkItems(reference)(FakeRequest(DELETE, s"/work-item/$reference"))
+
+      status(result) shouldBe NO_CONTENT
+      verify(repository).deleteWorkItemsByReference(reference)
+    }
+
+    "propagate failures when deleting work items" in {
+      val reference = "delete-failure-ref"
+      val failure = new RuntimeException("Repository unavailable")
+      when(repository.deleteWorkItemsByReference(reference)).thenReturn(Future.failed(failure))
+
+      val result = TestWorkItemController.deleteWorkItems(reference)(FakeRequest(DELETE, s"/work-item/$reference"))
+
+      await(result.failed) shouldBe failure
     }
   }
 }
