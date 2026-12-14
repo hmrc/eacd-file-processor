@@ -25,6 +25,7 @@ import uk.gov.hmrc.eacdfileprocessor.helper.{TestData, TestSupport, UnitSpec}
 import uk.gov.hmrc.eacdfileprocessor.models.{Details, UploadedDetails}
 import uk.gov.hmrc.eacdfileprocessor.models.FileStatus.{FAILED, INITIAL, STORED}
 import uk.gov.hmrc.eacdfileprocessor.repository.FileRepository
+import uk.gov.hmrc.eacdfileprocessor.utils.MetricsReporter
 import uk.gov.hmrc.objectstore.client.Path
 import uk.gov.hmrc.objectstore.client.play.PlayObjectStoreClient
 
@@ -38,6 +39,7 @@ class ExpiredFileDeletionServiceSpec extends TestSupport with TestData with Unit
     val fileRepository: FileRepository = mock[FileRepository]
     val osClient: PlayObjectStoreClient = mock[PlayObjectStoreClient]
     val emailService: EmailService = mock[EmailService]
+    val metrics: MetricsReporter = mock[MetricsReporter]
 
     when(appConfig.appName).thenReturn("eacd-file-processor")
 
@@ -51,7 +53,8 @@ class ExpiredFileDeletionServiceSpec extends TestSupport with TestData with Unit
       fileRepository = fileRepository,
       osClient = osClient,
       lockService = lockService,
-      emailService = emailService
+      emailService = emailService,
+      metrics = metrics
     )
   }
 
@@ -68,7 +71,8 @@ class ExpiredFileDeletionServiceSpec extends TestSupport with TestData with Unit
         fileRepository = fileRepository,
         osClient = osClient,
         lockService = lockedLockService,
-        emailService = emailService
+        emailService = emailService,
+        metrics = metrics
       )
 
       val result: Either[Unit, LockResponse] = await(lockedService.invoke)
@@ -119,6 +123,7 @@ class ExpiredFileDeletionServiceSpec extends TestSupport with TestData with Unit
       )(any())
       verify(fileRepository).deleteByReference(expiredActive.reference)
       verify(emailService).sendFileAutoDeletedEmail(any(), any())(any())
+      verify(metrics).markDeletedFile()
     }
 
     "delete expired active files from object store but fail deleting from mongo and no email is sent" in new Setup {
