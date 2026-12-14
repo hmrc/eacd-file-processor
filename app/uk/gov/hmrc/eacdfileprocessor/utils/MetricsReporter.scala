@@ -82,6 +82,10 @@ class MetricsReporter @Inject()(metrics: MetricRegistry) {
     incrementCounter("mongo.readFail")
   }
 
+  private val deletedFilesCounter = metrics.counter("file.deleted")
+
+  def markDeletedFile(): Unit = deletedFilesCounter.inc()
+
   def markDeletedWorkItems(count: Long): Unit = {
     require(count >= 0, s"Deleted work-item count must be non-negative, got $count")
     if (count > 0) {

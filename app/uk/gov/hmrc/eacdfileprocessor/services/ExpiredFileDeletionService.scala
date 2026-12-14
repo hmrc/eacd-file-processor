@@ -21,6 +21,7 @@ import uk.gov.hmrc.eacdfileprocessor.config.AppConfig
 import uk.gov.hmrc.eacdfileprocessor.models.{Details, UploadedDetails}
 import uk.gov.hmrc.eacdfileprocessor.repository.FileRepository
 import uk.gov.hmrc.eacdfileprocessor.scheduler.ScheduledService
+import uk.gov.hmrc.eacdfileprocessor.utils.MetricsReporter
 import uk.gov.hmrc.http.HeaderCarrier
 import uk.gov.hmrc.objectstore.client.Path
 import uk.gov.hmrc.objectstore.client.play.PlayObjectStoreClient
@@ -34,7 +35,8 @@ class ExpiredFileDeletionService @Inject()(
                                             fileRepository: FileRepository,
                                             osClient: PlayObjectStoreClient,
                                             lockService: LockService,
-                                            emailService: EmailService
+                                            emailService: EmailService,
+                                            metrics: MetricsReporter
                                           ) extends ScheduledService[Either[Unit, LockResponse]] with Logging {
 
   private given HeaderCarrier = HeaderCarrier()
@@ -73,6 +75,7 @@ class ExpiredFileDeletionService @Inject()(
   private def deleteFileThenSendEmail(uploadedDetails: UploadedDetails)(using ExecutionContext): Future[Unit] =
     fileRepository.deleteByReference(uploadedDetails.reference).map {
       case true =>
+        metrics.markDeletedFile()
         emailService.sendFileAutoDeletedEmail(uploadedDetails, appConfig.fileExpiryDays.toString)
       case false =>
         logger.warn(s"Failed to delete file record for reference ${uploadedDetails.reference.value} from mongoDB")
